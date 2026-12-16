@@ -1,10 +1,9 @@
 package bowling;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 class SinglePlayerGameTest {
 
@@ -79,7 +78,62 @@ class SinglePlayerGameTest {
 		assertTrue(partie.estTerminee());
 		assertEquals(84, partie.score());
 	}
+	@Test
+	void etatInitialDeLaPartie() {
+		assertEquals(0, partie.score());
+		assertFalse(partie.estTerminee());
+		assertEquals(1, partie.numeroTourCourant());
+		assertEquals(1, partie.numeroProchainLancer());
+	}
 
+	@Test
+	void retourEnregistreLancerSelonLeTour() {
+		// 1er lancer à 5 quilles : le tour continue (2e lancer)
+		assertTrue(partie.enregistreLancer(5));
+		assertEquals(1, partie.numeroTourCourant());
+		assertEquals(2, partie.numeroProchainLancer());
+
+		// 2e lancer à 3 quilles : le tour s'arrête, on passe au tour 2
+		assertFalse(partie.enregistreLancer(3));
+		assertEquals(2, partie.numeroTourCourant());
+		assertEquals(1, partie.numeroProchainLancer());
+
+		// Strike : le tour s'arrête immédiatement, on passe au tour 3
+		assertFalse(partie.enregistreLancer(10));
+		assertEquals(3, partie.numeroTourCourant());
+		assertEquals(1, partie.numeroProchainLancer());
+	}
+
+	@Test
+	void lancerInterditQuandLaPartieEstTerminee() {
+		lancerPlusieurs(20, 0);
+		assertTrue(partie.estTerminee());
+		assertEquals(0, partie.numeroTourCourant());
+		assertEquals(0, partie.numeroProchainLancer());
+
+		assertThrows(IllegalStateException.class, () -> partie.enregistreLancer(5));
+	}
+
+	@Test
+	void dixiemeTourAvecSparePuisBonus() {
+		// 9 premiers tours : 0 quille (18 lancers)
+		lancerPlusieurs(18, 0);
+		assertEquals(10, partie.numeroTourCourant());
+
+		// 10e tour : spare (6 + 4) -> 3e lancer autorisé
+		assertTrue(partie.enregistreLancer(6));
+		assertTrue(partie.enregistreLancer(4));
+		assertFalse(partie.estTerminee());
+		assertEquals(10, partie.numeroTourCourant());
+		assertEquals(3, partie.numeroProchainLancer());
+
+		// 3e lancer bonus : 5 quilles -> fin de partie
+		assertFalse(partie.enregistreLancer(5));
+		assertTrue(partie.estTerminee());
+		assertEquals(0, partie.numeroTourCourant());
+		assertEquals(0, partie.numeroProchainLancer());
+		assertEquals(15, partie.score());
+	}
 	// Quelques methodes utilitaires pour faciliter l'écriture des tests
 	private boolean lancerPlusieurs(int n, int quilles) {
 		boolean leTourcontinue = false;
